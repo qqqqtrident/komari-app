@@ -182,25 +182,45 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         views.setTextViewText(R.id.tv_detail_down, node?.optString("down") ?: "")
 
         val ping = node?.optJSONArray("ping")
+        val pillIds = intArrayOf(
+            R.id.layout_detail_ping0, R.id.layout_detail_ping1, R.id.layout_detail_ping2,
+        )
         val nameIds = intArrayOf(
             R.id.tv_detail_ping0_name, R.id.tv_detail_ping1_name, R.id.tv_detail_ping2_name,
         )
         val msIds = intArrayOf(
             R.id.tv_detail_ping0_ms, R.id.tv_detail_ping1_ms, R.id.tv_detail_ping2_ms,
         )
+        // Carrier name color is fixed per carrier (移动 orange, 联通
+        // blue, 电信 pink), saturated enough to stay readable on every
+        // tier background. Pill background and digit share the tier
+        // color family: green <200ms, yellow/orange >=200ms, red only
+        // when there is no data (offline / timeout / unconfigured).
+        val carrierColorRes = intArrayOf(
+            R.color.sao_ping_cm, R.color.sao_ping_cu, R.color.sao_ping_ct,
+        )
         for (i in 0..2) {
             val sample = ping?.optJSONObject(i)
             val ms = sample?.optInt("ms", -1) ?: -1
             views.setTextViewText(nameIds[i], sample?.optString("name") ?: "--")
+            views.setTextColor(
+                nameIds[i],
+                ContextCompat.getColor(context, carrierColorRes[i]),
+            )
             views.setTextViewText(msIds[i], if (online && ms >= 0) "${ms}ms" else "--")
-            // <200ms green, >=200ms orange-yellow, red only when there is
-            // no data (offline / timeout / unconfigured).
-            val colorRes = when {
-                !online || ms < 0 -> R.color.sao_danger
-                ms < 200 -> R.color.sao_brand
-                else -> R.color.sao_warning
+            val (bgRes, digitColorRes) = when {
+                !online || ms < 0 ->
+                    R.drawable.widget_pill_ping_bad to R.color.sao_ping_bad
+                ms < 200 ->
+                    R.drawable.widget_pill_ping_good to R.color.sao_ping_good
+                else ->
+                    R.drawable.widget_pill_ping_warn to R.color.sao_ping_warn
             }
-            views.setTextColor(msIds[i], ContextCompat.getColor(context, colorRes))
+            views.setInt(pillIds[i], "setBackgroundResource", bgRes)
+            views.setTextColor(
+                msIds[i],
+                ContextCompat.getColor(context, digitColorRes),
+            )
         }
     }
 

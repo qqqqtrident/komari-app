@@ -17,7 +17,15 @@
     <color name="sao_carrier_cm">#DB2777</color>
     <color name="sao_up">#9333EA</color>
     <color name="sao_up_soft">#F3E8FF</color>
-    <color name="sao_ping_cm_soft">#FDEBD7</color>
-    <color name="sao_ping_cu_soft">#E1EEFC</color>
-    <color name="sao_ping_ct_soft">#FCE4EC</color>
+    <!-- Latency pill: background + digit share the tier color family;
+         carrier name color is fixed per carrier (below). -->
+    <color name="sao_ping_good_soft">#E7F6DC</color>
+    <color name="sao_ping_warn_soft">#FFF6CC</color>
+    <color name="sao_ping_bad_soft">#FDE3E3</color>
+    <color name="sao_ping_good">#1B5E20</color>
+    <color name="sao_ping_warn">#BF360C</color>
+    <color name="sao_ping_bad">#B71C1C</color>
+    <color name="sao_ping_cm">#BF360C</color>
+    <color name="sao_ping_cu">#0D47A1</color>
+    <color name="sao_ping_ct">#C2185B</color>
 </resources>

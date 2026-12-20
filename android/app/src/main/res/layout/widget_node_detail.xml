@@ -359,8 +359,10 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Three-carrier latency pills: 移动 light orange, 联通 light blue,
-         电信 light pink. -->
+    <!-- Three-carrier latency pills: background + digit share the tier
+         color family (green <200ms, yellow/orange >=200ms, red for
+         timeout/no data); carrier name color is fixed per carrier
+         (移动 orange, 联通 blue, 电信 pink). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -373,7 +375,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="0dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_pill_ping_cm"
+            android:id="@+id/layout_detail_ping0"
+            android:background="@drawable/widget_pill_ping_bad"
             android:gravity="center"
             android:orientation="horizontal"
             android:paddingStart="8dp"
@@ -388,7 +391,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="--"
-                android:textColor="@color/sao_text_secondary"
+                android:textColor="@color/sao_ping_cm"
                 android:textSize="10sp" />
 
             <TextView
@@ -398,7 +401,7 @@
                 android:layout_marginStart="5dp"
                 android:maxLines="1"
                 android:text="--"
-                android:textColor="@color/sao_brand"
+                android:textColor="@color/sao_ping_bad"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -407,7 +410,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_pill_ping_cu"
+            android:id="@+id/layout_detail_ping1"
+            android:background="@drawable/widget_pill_ping_bad"
             android:gravity="center"
             android:orientation="horizontal"
             android:paddingStart="8dp"
@@ -422,7 +426,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="--"
-                android:textColor="@color/sao_text_secondary"
+                android:textColor="@color/sao_ping_cu"
                 android:textSize="10sp" />
 
             <TextView
@@ -432,7 +436,7 @@
                 android:layout_marginStart="5dp"
                 android:maxLines="1"
                 android:text="--"
-                android:textColor="@color/sao_brand"
+                android:textColor="@color/sao_ping_bad"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -441,7 +445,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_pill_ping_ct"
+            android:id="@+id/layout_detail_ping2"
+            android:background="@drawable/widget_pill_ping_bad"
             android:gravity="center"
             android:orientation="horizontal"
             android:paddingStart="8dp"
@@ -456,7 +461,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="--"
-                android:textColor="@color/sao_text_secondary"
+                android:textColor="@color/sao_ping_ct"
                 android:textSize="10sp" />
 
             <TextView
@@ -466,7 +471,7 @@
                 android:layout_marginStart="5dp"
                 android:maxLines="1"
                 android:text="--"
-                android:textColor="@color/sao_brand"
+                android:textColor="@color/sao_ping_bad"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
