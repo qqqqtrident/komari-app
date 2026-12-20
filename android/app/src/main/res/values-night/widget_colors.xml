@@ -15,4 +15,6 @@
     <color name="sao_carrier_ct">#38BDF8</color>
     <color name="sao_carrier_cu">#84CC16</color>
     <color name="sao_carrier_cm">#EC4899</color>
+    <color name="sao_up">#C084FC</color>
+    <color name="sao_up_soft">#2A1A3D</color>
 </resources>

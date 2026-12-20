@@ -20,6 +20,7 @@ class KomariWidgetSync {
   static const iosAppGroupId = 'group.com.komari.komariApp';
   static const clusterAndroidName = 'ClusterOverviewWidgetProvider';
   static const nodeAndroidName = 'NodeStatusWidgetProvider';
+  static const detailAndroidName = 'NodeDetailWidgetProvider';
   static const clusterIosKind = 'ClusterOverviewWidget';
   static const nodeIosKind = 'NodeStatusWidget';
 
@@ -249,6 +250,19 @@ class KomariWidgetSync {
       ]);
     }
 
+    // Single-node 4x2 detail widget: sync every node's payload so the
+    // widget's switch button can cycle nodes locally without the app.
+    await Future.wait([
+      HomeWidget.saveWidgetData<String>(
+        'detail_nodes_json',
+        jsonEncode([
+          for (final b in bundles.take(24))
+            detailNodeJson(b, metric: settings.latencyWidgetMetric),
+        ]),
+      ),
+      HomeWidget.saveWidgetData<String>('detail_updated', updatedStr),
+    ]);
+
     await Future.wait([
       HomeWidget.updateWidget(
         androidName: clusterAndroidName,
@@ -258,6 +272,7 @@ class KomariWidgetSync {
         androidName: nodeAndroidName,
         iOSName: nodeIosKind,
       ),
+      HomeWidget.updateWidget(androidName: detailAndroidName),
     ]);
   }
 }

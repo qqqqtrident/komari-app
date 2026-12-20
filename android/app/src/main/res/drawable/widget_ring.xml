@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape
+            android:innerRadiusRatio="3.2"
+            android:shape="ring"
+            android:thicknessRatio="9"
+            android:useLevel="false">
+            <solid android:color="@color/sao_track" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <shape
+            android:innerRadiusRatio="3.2"
+            android:shape="ring"
+            android:thicknessRatio="9"
+            android:useLevel="true">
+            <solid android:color="@color/sao_brand" />
+        </shape>
+    </item>
+</layer-list>

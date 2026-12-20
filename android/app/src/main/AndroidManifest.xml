@@ -57,6 +57,20 @@
                 android:resource="@xml/widget_node_info" />
         </receiver>
 
+        <!-- Single Node Detail Home-Screen Widget (4x2, switchable node) -->
+        <receiver
+            android:name=".NodeDetailWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_detail_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.komari.komari_app.action.SWITCH_DETAIL_NODE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_detail_info" />
+        </receiver>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

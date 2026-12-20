@@ -22,10 +22,29 @@ android {
         versionName = flutter.versionName
     }
 
+    // Fixed release signing from CI secrets (decoded by the workflow into
+    // KEYSTORE_PATH). Without these env vars (local dev) fall back to the
+    // debug keystore, whose signature changes per machine/CI run and
+    // cannot over-install.
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signed with debug keys for local testing; replace with a release keystore for store distribution.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfigs.getByName("debug")
+            } else {
+                signingConfigs.getByName("release")
+            }
         }
     }
 }

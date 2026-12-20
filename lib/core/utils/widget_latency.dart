@@ -1,5 +1,6 @@
 import '../../data/models/app_settings.dart';
 import '../../data/models/komari_models.dart';
+import 'formatters.dart';
 
 /// The three Chinese carriers shown by the 4x2 dual-node latency widget.
 enum WidgetCarrier {
@@ -115,4 +116,64 @@ List<String> resolveLatencyWidgetNodes({
     if (!chosen.contains(uuid)) chosen.add(uuid);
   }
   return chosen.take(2).toList();
+}
+
+/// JSON payload for one node of the single-node 4x2 detail widget
+/// (rings + traffic capsules + three-carrier latency bars, mirroring the
+/// iOS medium widget). The widget cycles through the synced list locally,
+/// so every node's full payload is written on each sync.
+Map<String, Object?> detailNodeJson(
+  NodeBundle bundle, {
+  required LatencyWidgetMetric metric,
+}) {
+  final st = bundle.status;
+  final online = bundle.isOnline;
+  final cores = bundle.info.cpuCores > 0 ? bundle.info.cpuCores : 1;
+  final swapTotal =
+      (st?.swapTotal ?? 0) > 0 ? st!.swapTotal : bundle.info.swapTotal;
+  int pct(double v) => online ? v.round().clamp(0, 100) : 0;
+  final expiryDays = bundle.expiryDays;
+  return {
+    'uuid': bundle.info.uuid,
+    'name': '${bundle.info.flagEmoji} ${bundle.info.name}',
+    'online': online,
+    'expiry': switch (expiryDays) {
+      null => '',
+      < 0 => '已过期',
+      0 => '今天到期',
+      final d => '$d 天',
+    },
+    'load_pct': pct((st?.load1 ?? 0) / cores * 100),
+    'load_text': online ? (st?.load1 ?? 0).toStringAsFixed(2) : '--',
+    'cpu_pct': pct(bundle.cpu),
+    'ram_pct': pct(bundle.ramPct),
+    'swap_pct': pct(
+      swapTotal > 0 ? (st?.swap ?? 0) / swapTotal * 100 : 0,
+    ),
+    'disk_pct': pct(bundle.diskPct),
+    'up': online
+        ? '↑ ${KomariFormatters.formatCompactSpeed(st?.netOut)} · '
+              '${KomariFormatters.formatBytes(st?.netTotalUp)}'
+        : '节点当前离线',
+    'down': online
+        ? '↓ ${KomariFormatters.formatCompactSpeed(st?.netIn)} · '
+              '${KomariFormatters.formatBytes(st?.netTotalDown)}'
+        : '',
+    // Screenshot order: 移动 / 联通 / 电信.
+    'ping': [
+      for (final carrier in const [
+        WidgetCarrier.mobile,
+        WidgetCarrier.unicom,
+        WidgetCarrier.telecom,
+      ])
+        () {
+          final stat = carrierPingStat(st, carrier);
+          return {
+            'name': stat?.name ?? carrier.label,
+            'ms': online ? (latencyMetricMs(stat, metric) ?? -1) : -1,
+            'loss': ((stat?.loss ?? 0) * 10).round() / 10,
+          };
+        }(),
+    ],
+  };
 }
