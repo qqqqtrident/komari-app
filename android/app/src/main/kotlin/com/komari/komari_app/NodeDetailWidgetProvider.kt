@@ -22,27 +22,47 @@ import org.json.JSONObject
  * Single-node 4x2 detail widget (mirrors the iOS medium widget): rings for
  * 负载/CPU/内存/Swap/磁盘, up/down traffic capsules and three-carrier
  * latency bars. All nodes' payloads are synced as `detail_nodes_json`;
- * the ⇄ button cycles this widget instance through them locally, without
- * opening the app. The current index is kept per appWidgetId in the same
- * HomeWidget preferences (Dart never writes those keys).
+ * tapping the node name (⇄ hint) cycles this widget instance through them
+ * locally. The ↻ 刷新 button triggers the Dart interactivity callback
+ * (komari://widget-refresh), which re-fetches the server in the background
+ * via the same path as the periodic alert worker and re-syncs the widgets,
+ * without opening the app. The current index is kept per appWidgetId in
+ * the same HomeWidget preferences (Dart never writes those keys).
  */
 class NodeDetailWidgetProvider : HomeWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action != ACTION_SWITCH) return
+        if (intent.action != ACTION_SWITCH && intent.action != ACTION_REFRESH) return
         val appWidgetId = intent.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID,
         )
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
         val prefs = HomeWidgetPlugin.getData(context)
+        val manager = AppWidgetManager.getInstance(context)
+        if (intent.action == ACTION_REFRESH) {
+            // Immediate feedback, then hand off to the Dart background
+            // callback; its widget sync replaces this with fresh data.
+            val views = RemoteViews(context.packageName, R.layout.widget_node_detail)
+            views.setTextViewText(R.id.tv_detail_updated, "刷新中…")
+            manager.partiallyUpdateAppWidget(appWidgetId, views)
+            context.sendBroadcast(
+                Intent(HOME_WIDGET_BACKGROUND_ACTION).apply {
+                    component = ComponentName(
+                        context,
+                        "es.antonborri.home_widget.HomeWidgetBackgroundReceiver",
+                    )
+                    data = Uri.parse("komari://widget-refresh")
+                },
+            )
+            return
+        }
         val count = parseNodes(prefs).length()
         if (count > 1) {
             val next = (prefs.getInt(indexKey(appWidgetId), 0) + 1) % count
             prefs.edit().putInt(indexKey(appWidgetId), next).apply()
         }
-        val manager = AppWidgetManager.getInstance(context)
         onUpdate(context, manager, intArrayOf(appWidgetId), prefs)
     }
 
@@ -79,11 +99,26 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
                 data = Uri.parse("komari://widget-switch/$appWidgetId")
             }
             views.setOnClickPendingIntent(
-                R.id.btn_detail_switch,
+                R.id.layout_detail_name_switch,
                 PendingIntent.getBroadcast(
                     context,
                     appWidgetId,
                     switchIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+
+            val refreshIntent = Intent(context, NodeDetailWidgetProvider::class.java).apply {
+                action = ACTION_REFRESH
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                data = Uri.parse("komari://widget-refresh-btn/$appWidgetId")
+            }
+            views.setOnClickPendingIntent(
+                R.id.btn_detail_refresh,
+                PendingIntent.getBroadcast(
+                    context,
+                    appWidgetId,
+                    refreshIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 ),
             )
@@ -128,7 +163,7 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         )
         views.setTextViewText(R.id.tv_detail_updated, updated)
         views.setViewVisibility(
-            R.id.btn_detail_switch,
+            R.id.tv_detail_switch_hint,
             if (nodeCount > 1) View.VISIBLE else View.GONE,
         )
 
@@ -225,6 +260,12 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
 
     companion object {
         const val ACTION_SWITCH = "com.komari.komari_app.action.SWITCH_DETAIL_NODE"
+        const val ACTION_REFRESH = "com.komari.komari_app.action.REFRESH_DETAIL_NODE"
+
+        // home_widget's background-interactivity broadcast (see
+        // HomeWidgetBackgroundIntent in the plugin).
+        private const val HOME_WIDGET_BACKGROUND_ACTION =
+            "es.antonborri.home_widget.action.BACKGROUND"
 
         /** Component used when refreshing every instance of this widget. */
         fun component(context: Context) =

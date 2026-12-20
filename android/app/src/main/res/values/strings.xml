@@ -5,5 +5,5 @@
     <string name="widget_node_label">Komari 单节点状态</string>
     <string name="widget_node_desc">展示已绑定节点的在线状态、CPU/内存占用与实时网速</string>
     <string name="widget_detail_label">Komari 单节点详情</string>
-    <string name="widget_detail_desc">单节点负载/CPU/内存/Swap/磁盘环、上下行流量与三网延迟，点「切换」在节点间轮换</string>
+    <string name="widget_detail_desc">单节点负载/CPU/内存/Swap/磁盘环、上下行流量与三网延迟，点节点名在节点间轮换，点「刷新」后台更新数据</string>
 </resources>

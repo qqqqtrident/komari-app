@@ -65,10 +65,20 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.komari.komari_app.action.SWITCH_DETAIL_NODE" />
+                <action android:name="com.komari.komari_app.action.REFRESH_DETAIL_NODE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_detail_info" />
+        </receiver>
+
+        <!-- home_widget background interactivity (widget 刷新 button) -->
+        <receiver
+            android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="es.antonborri.home_widget.action.BACKGROUND" />
+            </intent-filter>
         </receiver>
 
         <meta-data

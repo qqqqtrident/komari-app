@@ -22,6 +22,10 @@ Future<void> main() async {
     try {
       await KomariAlerts.initNotifications();
       await KomariAlerts.initWorkmanager();
+      // Widget ↻ 刷新 button (background interactivity callback).
+      await HomeWidget.registerInteractivityCallback(
+        komariWidgetInteractivityCallback,
+      );
     } catch (e) {
       debugPrint('Background services init skipped: $e');
     }

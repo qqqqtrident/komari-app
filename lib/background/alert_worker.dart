@@ -25,6 +25,21 @@ const _kChannelId = 'komari_alerts';
 final FlutterLocalNotificationsPlugin _notifications =
     FlutterLocalNotificationsPlugin();
 
+/// home_widget interactivity callback: the detail widget's ↻ 刷新 button
+/// sends komari://widget-refresh. Re-fetches the active server and re-syncs
+/// the widgets through the same path (and credential handling) as the
+/// periodic alert worker, without opening the app or notifying.
+@pragma('vm:entry-point')
+Future<void> komariWidgetInteractivityCallback(Uri? uri) async {
+  if (uri?.host != 'widget-refresh') return;
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await KomariAlerts.runCheckOnce(notify: false);
+  } catch (e) {
+    debugPrint('Komari widget refresh error: $e');
+  }
+}
+
 /// Top-level background entry point executed by Android WorkManager and iOS BGTaskScheduler.
 @pragma('vm:entry-point')
 void komariWorkmanagerDispatcher() {

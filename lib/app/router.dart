@@ -24,6 +24,9 @@ GoRouter createKomariRouter() {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/overview',
+    // Unknown locations (e.g. a stale widget deep link on cold start)
+    // fall back to the overview instead of go_router's "Page not found".
+    onException: (context, state, router) => router.go('/overview'),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _KomariShell(shell: shell),
