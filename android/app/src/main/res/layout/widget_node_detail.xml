@@ -359,10 +359,14 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Three-carrier latency pills: background + digit share the tier
-         color family (green <200ms, yellow/orange >=200ms, red for
-         timeout/no data); carrier name color is fixed per carrier
-         (移动 orange, 联通 blue, 电信 pink). -->
+    <!-- Three-carrier latency pills: one TextView per pill (same
+         pattern as the up/down capsules above) with a SpannableString
+         for the two text colors. A nested weighted LinearLayout with
+         wrap_content TextView children measured to zero height in the
+         launcher's RemoteViews, hiding the text. Background + digit
+         share the tier color family (green <200ms, yellow/orange
+         >=200ms, red for timeout/no data); carrier name color is
+         fixed per carrier (移动 orange, 联通 blue, 电信 pink). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -370,110 +374,57 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tv_detail_ping0"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="0dp"
             android:layout_weight="1"
-            android:id="@+id/layout_detail_ping0"
             android:background="@drawable/widget_pill_ping_bad"
+            android:ellipsize="end"
             android:gravity="center"
-            android:orientation="horizontal"
+            android:maxLines="1"
             android:paddingStart="8dp"
             android:paddingTop="5dp"
             android:paddingEnd="8dp"
-            android:paddingBottom="5dp">
+            android:paddingBottom="5dp"
+            android:text="--"
+            android:textColor="@color/sao_ping_bad"
+            android:textSize="11sp" />
 
-            <TextView
-                android:id="@+id/tv_detail_ping0_name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="--"
-                android:textColor="@color/sao_ping_cm"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/tv_detail_ping0_ms"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:maxLines="1"
-                android:text="--"
-                android:textColor="@color/sao_ping_bad"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-        <LinearLayout
+        <TextView
+            android:id="@+id/tv_detail_ping1"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:id="@+id/layout_detail_ping1"
             android:background="@drawable/widget_pill_ping_bad"
+            android:ellipsize="end"
             android:gravity="center"
-            android:orientation="horizontal"
+            android:maxLines="1"
             android:paddingStart="8dp"
             android:paddingTop="5dp"
             android:paddingEnd="8dp"
-            android:paddingBottom="5dp">
+            android:paddingBottom="5dp"
+            android:text="--"
+            android:textColor="@color/sao_ping_bad"
+            android:textSize="11sp" />
 
-            <TextView
-                android:id="@+id/tv_detail_ping1_name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="--"
-                android:textColor="@color/sao_ping_cu"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/tv_detail_ping1_ms"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:maxLines="1"
-                android:text="--"
-                android:textColor="@color/sao_ping_bad"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-        <LinearLayout
+        <TextView
+            android:id="@+id/tv_detail_ping2"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:id="@+id/layout_detail_ping2"
             android:background="@drawable/widget_pill_ping_bad"
+            android:ellipsize="end"
             android:gravity="center"
-            android:orientation="horizontal"
+            android:maxLines="1"
             android:paddingStart="8dp"
             android:paddingTop="5dp"
             android:paddingEnd="8dp"
-            android:paddingBottom="5dp">
-
-            <TextView
-                android:id="@+id/tv_detail_ping2_name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="--"
-                android:textColor="@color/sao_ping_ct"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/tv_detail_ping2_ms"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:maxLines="1"
-                android:text="--"
-                android:textColor="@color/sao_ping_bad"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:paddingBottom="5dp"
+            android:text="--"
+            android:textColor="@color/sao_ping_bad"
+            android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

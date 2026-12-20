@@ -8,7 +8,13 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.net.Uri
+import android.graphics.Typeface
 import android.os.Build
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
@@ -183,31 +189,25 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
 
         val ping = node?.optJSONArray("ping")
         val pillIds = intArrayOf(
-            R.id.layout_detail_ping0, R.id.layout_detail_ping1, R.id.layout_detail_ping2,
-        )
-        val nameIds = intArrayOf(
-            R.id.tv_detail_ping0_name, R.id.tv_detail_ping1_name, R.id.tv_detail_ping2_name,
-        )
-        val msIds = intArrayOf(
-            R.id.tv_detail_ping0_ms, R.id.tv_detail_ping1_ms, R.id.tv_detail_ping2_ms,
+            R.id.tv_detail_ping0, R.id.tv_detail_ping1, R.id.tv_detail_ping2,
         )
         // Carrier name color is fixed per carrier (移动 orange, 联通
         // blue, 电信 pink), saturated enough to stay readable on every
         // tier background. Pill background and digit share the tier
         // color family: green <200ms, yellow/orange >=200ms, red only
         // when there is no data (offline / timeout / unconfigured).
+        // Each pill is a single TextView (like the up/down capsules)
+        // with a SpannableString for the two colors: a nested weighted
+        // LinearLayout with wrap_content children measured to zero
+        // height in the launcher's RemoteViews and hid the text.
         val carrierColorRes = intArrayOf(
             R.color.sao_ping_cm, R.color.sao_ping_cu, R.color.sao_ping_ct,
         )
         for (i in 0..2) {
             val sample = ping?.optJSONObject(i)
             val ms = sample?.optInt("ms", -1) ?: -1
-            views.setTextViewText(nameIds[i], sample?.optString("name") ?: "--")
-            views.setTextColor(
-                nameIds[i],
-                ContextCompat.getColor(context, carrierColorRes[i]),
-            )
-            views.setTextViewText(msIds[i], if (online && ms >= 0) "${ms}ms" else "--")
+            val name = sample?.optString("name")?.ifEmpty { "--" } ?: "--"
+            val msText = if (online && ms >= 0) "${ms}ms" else "--"
             val (bgRes, digitColorRes) = when {
                 !online || ms < 0 ->
                     R.drawable.widget_pill_ping_bad to R.color.sao_ping_bad
@@ -216,11 +216,32 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
                 else ->
                     R.drawable.widget_pill_ping_warn to R.color.sao_ping_warn
             }
-            views.setInt(pillIds[i], "setBackgroundResource", bgRes)
-            views.setTextColor(
-                msIds[i],
-                ContextCompat.getColor(context, digitColorRes),
+            val text = SpannableStringBuilder(name)
+                .append("  ")
+                .append(msText)
+            text.setSpan(
+                ForegroundColorSpan(
+                    ContextCompat.getColor(context, carrierColorRes[i]),
+                ),
+                0, name.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
+            text.setSpan(
+                RelativeSizeSpan(0.91f),
+                0, name.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            val digitStart = name.length + 2
+            text.setSpan(
+                ForegroundColorSpan(
+                    ContextCompat.getColor(context, digitColorRes),
+                ),
+                digitStart, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            text.setSpan(
+                StyleSpan(Typeface.BOLD),
+                digitStart, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            views.setTextViewText(pillIds[i], text)
+            views.setInt(pillIds[i], "setBackgroundResource", bgRes)
         }
     }
 
