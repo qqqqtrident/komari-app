@@ -203,10 +203,20 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         val carrierColorRes = intArrayOf(
             R.color.sao_ping_cm, R.color.sao_ping_cu, R.color.sao_ping_ct,
         )
+        // Slot order is fixed by the sync payload: 移动 / 联通 / 电信.
+        val slotLabels = arrayOf("移动", "联通", "电信")
         for (i in 0..2) {
             val sample = ping?.optJSONObject(i)
             val ms = sample?.optInt("ms", -1) ?: -1
-            val name = sample?.optString("name")?.ifEmpty { "--" } ?: "--"
+            // Short carrier name only (移动/联通/电信): the full task
+            // name (e.g. 杭州移动) overflowed the pill and ellipsized
+            // the ms value away. Derived from the task name so already
+            // synced payloads display correctly without a re-sync.
+            val (name, carrierIndex) = shortCarrierName(
+                sample?.optString("name") ?: "",
+                slotLabels[i],
+                i,
+            )
             val msText = if (online && ms >= 0) "${ms}ms" else "--"
             val (bgRes, digitColorRes) = when {
                 !online || ms < 0 ->
@@ -217,11 +227,11 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
                     R.drawable.widget_pill_ping_warn to R.color.sao_ping_warn
             }
             val text = SpannableStringBuilder(name)
-                .append("  ")
+                .append(" ")
                 .append(msText)
             text.setSpan(
                 ForegroundColorSpan(
-                    ContextCompat.getColor(context, carrierColorRes[i]),
+                    ContextCompat.getColor(context, carrierColorRes[carrierIndex]),
                 ),
                 0, name.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
@@ -229,7 +239,7 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
                 RelativeSizeSpan(0.91f),
                 0, name.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
-            val digitStart = name.length + 2
+            val digitStart = name.length + 1
             text.setSpan(
                 ForegroundColorSpan(
                     ContextCompat.getColor(context, digitColorRes),
@@ -242,6 +252,35 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
             )
             views.setTextViewText(pillIds[i], text)
             views.setInt(pillIds[i], "setBackgroundResource", bgRes)
+        }
+    }
+
+    /**
+     * Short carrier label + carrier index (0 移动, 1 联通, 2 电信)
+     * derived from a ping task name, mirroring Dart's classifyCarrier:
+     * Chinese names and abbreviations (CMCC/CUCC/CTCC, mobile/unicom/
+     * telecom, bare cm/cu/ct tokens). Unclassifiable names fall back to
+     * the slot label when empty, else the original name truncated to
+     * 4 chars so the ms value still fits the pill.
+     */
+    private fun shortCarrierName(
+        taskName: String,
+        slotLabel: String,
+        slotIndex: Int,
+    ): Pair<String, Int> {
+        val lower = taskName.lowercase()
+        fun hasToken(token: String) =
+            Regex("(^|[^a-z])$token([^a-z]|$)").containsMatchIn(lower)
+        return when {
+            lower.contains("移动") || lower.contains("cmcc") ||
+                lower.contains("mobile") || hasToken("cm") -> "移动" to 0
+            lower.contains("联通") || lower.contains("cucc") ||
+                lower.contains("unicom") || hasToken("cu") -> "联通" to 1
+            lower.contains("电信") || lower.contains("ctcc") ||
+                lower.contains("telecom") || lower.contains("chinanet") ||
+                hasToken("ct") -> "电信" to 2
+            taskName.isEmpty() || taskName == "--" -> slotLabel to slotIndex
+            else -> taskName.take(4) to slotIndex
         }
     }
 
