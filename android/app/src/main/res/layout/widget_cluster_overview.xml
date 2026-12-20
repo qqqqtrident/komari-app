@@ -222,12 +222,14 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <View
+            <!-- Divider: plain View is not allowed in RemoteViews, use LinearLayout -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginStart="2dp"
                 android:layout_marginEnd="2dp"
-                android:background="@color/sao_widget_border" />
+                android:background="@color/sao_widget_border"
+                android:orientation="horizontal" />
 
             <LinearLayout
                 android:layout_width="match_parent"
