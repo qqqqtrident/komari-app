@@ -188,37 +188,19 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         val msIds = intArrayOf(
             R.id.tv_detail_ping0_ms, R.id.tv_detail_ping1_ms, R.id.tv_detail_ping2_ms,
         )
-        val barIds = intArrayOf(
-            R.id.pb_detail_ping0, R.id.pb_detail_ping1, R.id.pb_detail_ping2,
-        )
-        val lossIds = intArrayOf(
-            R.id.tv_detail_ping0_loss, R.id.tv_detail_ping1_loss, R.id.tv_detail_ping2_loss,
-        )
         for (i in 0..2) {
             val sample = ping?.optJSONObject(i)
             val ms = sample?.optInt("ms", -1) ?: -1
-            val loss = sample?.optDouble("loss", 0.0) ?: 0.0
             views.setTextViewText(nameIds[i], sample?.optString("name") ?: "--")
             views.setTextViewText(msIds[i], if (online && ms >= 0) "${ms}ms" else "--")
-            // Same severity scale as the iOS widget: green <100, orange <200, red above.
+            // <200ms green, >=200ms orange-yellow, red only when there is
+            // no data (offline / timeout / unconfigured).
             val colorRes = when {
-                !online || ms < 0 -> R.color.sao_text_muted
-                ms < 100 -> R.color.sao_brand
-                ms < 200 -> R.color.sao_warning
-                else -> R.color.sao_danger
+                !online || ms < 0 -> R.color.sao_danger
+                ms < 200 -> R.color.sao_brand
+                else -> R.color.sao_warning
             }
-            val color = ContextCompat.getColor(context, colorRes)
-            views.setTextColor(msIds[i], color)
-            views.setProgressBar(barIds[i], 300, if (online && ms > 0) minOf(ms, 300) else 0, false)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                views.setColorStateList(
-                    barIds[i], "setProgressTintList", ColorStateList.valueOf(color),
-                )
-            }
-            views.setTextViewText(
-                lossIds[i],
-                if (loss > 0) "丢包 ${"%.1f".format(loss)}%" else "",
-            )
+            views.setTextColor(msIds[i], ContextCompat.getColor(context, colorRes))
         }
     }
 
