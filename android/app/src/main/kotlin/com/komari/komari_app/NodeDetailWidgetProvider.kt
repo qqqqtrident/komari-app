@@ -50,7 +50,7 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         if (intent.action == ACTION_REFRESH) {
             // Immediate feedback, then hand off to the Dart background
             // callback; its widget sync replaces this with fresh data.
-            val views = RemoteViews(context.packageName, R.layout.widget_node_detail)
+            val views = RemoteViews(context.packageName, R.layout.widget_node_detail_v2)
             views.setTextViewText(R.id.tv_detail_updated, "刷新中…")
             manager.partiallyUpdateAppWidget(appWidgetId, views)
             context.sendBroadcast(
@@ -88,7 +88,7 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         val nodes = parseNodes(widgetData)
         val updated = widgetData.getString("detail_updated", "--:--") ?: "--:--"
         for (appWidgetId in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.widget_node_detail)
+            val views = RemoteViews(context.packageName, R.layout.widget_node_detail_v2)
             val node = if (nodes.length() == 0) {
                 null
             } else {
