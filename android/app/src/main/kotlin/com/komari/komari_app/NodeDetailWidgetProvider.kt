@@ -8,13 +8,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.net.Uri
-import android.graphics.Typeface
 import android.os.Build
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
@@ -50,7 +44,7 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         if (intent.action == ACTION_REFRESH) {
             // Immediate feedback, then hand off to the Dart background
             // callback; its widget sync replaces this with fresh data.
-            val views = RemoteViews(context.packageName, R.layout.widget_node_detail_v2)
+            val views = RemoteViews(context.packageName, R.layout.widget_node_detail_v3)
             views.setTextViewText(R.id.tv_detail_updated, "刷新中…")
             manager.partiallyUpdateAppWidget(appWidgetId, views)
             context.sendBroadcast(
@@ -88,7 +82,7 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         val nodes = parseNodes(widgetData)
         val updated = widgetData.getString("detail_updated", "--:--") ?: "--:--"
         for (appWidgetId in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.widget_node_detail_v2)
+            val views = RemoteViews(context.packageName, R.layout.widget_node_detail_v3)
             val node = if (nodes.length() == 0) {
                 null
             } else {
@@ -188,18 +182,28 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         views.setTextViewText(R.id.tv_detail_down, node?.optString("down") ?: "")
 
         val ping = node?.optJSONArray("ping")
-        val pillIds = intArrayOf(
-            R.id.tv_detail_ping0, R.id.tv_detail_ping1, R.id.tv_detail_ping2,
+        val nameIds = intArrayOf(
+            R.id.tv_detail_ping_name0, R.id.tv_detail_ping_name1,
+            R.id.tv_detail_ping_name2,
         )
-        // Carrier name color is fixed per carrier (移动 orange, 联通
-        // blue, 电信 pink), saturated enough to stay readable on every
-        // tier background. Pill background and digit share the tier
-        // color family: green <200ms, yellow/orange >=200ms, red only
-        // when there is no data (offline / timeout / unconfigured).
-        // Each pill is a single TextView (like the up/down capsules)
-        // with a SpannableString for the two colors: a nested weighted
-        // LinearLayout with wrap_content children measured to zero
-        // height in the launcher's RemoteViews and hid the text.
+        val msIds = intArrayOf(
+            R.id.tv_detail_ping_ms0, R.id.tv_detail_ping_ms1,
+            R.id.tv_detail_ping_ms2,
+        )
+        val barIds = intArrayOf(
+            R.id.pb_detail_ping0, R.id.pb_detail_ping1, R.id.pb_detail_ping2,
+        )
+        val lossIds = intArrayOf(
+            R.id.tv_detail_ping_loss0, R.id.tv_detail_ping_loss1,
+            R.id.tv_detail_ping_loss2,
+        )
+        // iOS-widget layout: three columns, small full task name left +
+        // large latency right, 300ms-full-scale bar below, loss line
+        // under the bar. Tier colors follow the user's Android scheme
+        // (green <200ms, yellow/orange >=200ms, red only for timeout /
+        // no data), not the iOS thresholds. The name keeps its fixed
+        // per-carrier color (移动 orange, 联通 blue, 电信 pink) so the
+        // three carriers stay distinguishable.
         val carrierColorRes = intArrayOf(
             R.color.sao_ping_cm, R.color.sao_ping_cu, R.color.sao_ping_ct,
         )
@@ -208,81 +212,78 @@ class NodeDetailWidgetProvider : HomeWidgetProvider() {
         for (i in 0..2) {
             val sample = ping?.optJSONObject(i)
             val ms = sample?.optInt("ms", -1) ?: -1
-            // Short carrier name only (移动/联通/电信): the full task
-            // name (e.g. 杭州移动) overflowed the pill and ellipsized
-            // the ms value away. Derived from the task name so already
-            // synced payloads display correctly without a re-sync.
-            val (name, carrierIndex) = shortCarrierName(
-                sample?.optString("name") ?: "",
-                slotLabels[i],
-                i,
+            val loss = sample?.optDouble("loss", 0.0) ?: 0.0
+            val taskName = sample?.optString("name") ?: ""
+            val carrierIndex = carrierIndex(taskName, i)
+            views.setTextViewText(
+                nameIds[i],
+                taskName.ifEmpty { slotLabels[i] },
             )
-            val msText = if (online && ms >= 0) "${ms}ms" else "--"
-            val (bgRes, digitColorRes) = when {
-                !online || ms < 0 ->
-                    R.drawable.widget_pill_ping_bad to R.color.sao_ping_bad
-                ms < 200 ->
-                    R.drawable.widget_pill_ping_good to R.color.sao_ping_good
-                else ->
-                    R.drawable.widget_pill_ping_warn to R.color.sao_ping_warn
+            views.setTextColor(
+                nameIds[i],
+                ContextCompat.getColor(context, carrierColorRes[carrierIndex]),
+            )
+            val hasData = online && ms >= 0
+            val tierColorRes = when {
+                !hasData -> R.color.sao_ping_bad
+                ms < 200 -> R.color.sao_ping_good
+                else -> R.color.sao_ping_warn
             }
-            val text = SpannableStringBuilder(name)
-                .append(" ")
-                .append(msText)
-            text.setSpan(
-                ForegroundColorSpan(
-                    ContextCompat.getColor(context, carrierColorRes[carrierIndex]),
-                ),
-                0, name.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            views.setTextViewText(msIds[i], if (hasData) "${ms}ms" else "--")
+            views.setTextColor(
+                msIds[i],
+                ContextCompat.getColor(context, tierColorRes),
             )
-            text.setSpan(
-                RelativeSizeSpan(0.91f),
-                0, name.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            views.setProgressBar(
+                barIds[i], 300, if (hasData) ms.coerceIn(0, 300) else 0, false,
             )
-            val digitStart = name.length + 1
-            text.setSpan(
-                ForegroundColorSpan(
-                    ContextCompat.getColor(context, digitColorRes),
-                ),
-                digitStart, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setColorStateList(
+                    barIds[i],
+                    "setProgressTintList",
+                    ColorStateList.valueOf(
+                        ContextCompat.getColor(context, tierColorRes),
+                    ),
+                )
+            }
+            views.setTextViewText(
+                lossIds[i],
+                if (online && loss > 0) "丢包 ${formatLoss(loss)}%" else "",
             )
-            text.setSpan(
-                StyleSpan(Typeface.BOLD),
-                digitStart, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
-            views.setTextViewText(pillIds[i], text)
-            views.setInt(pillIds[i], "setBackgroundResource", bgRes)
         }
     }
 
     /**
-     * Short carrier label + carrier index (0 移动, 1 联通, 2 电信)
-     * derived from a ping task name, mirroring Dart's classifyCarrier:
-     * Chinese names and abbreviations (CMCC/CUCC/CTCC, mobile/unicom/
-     * telecom, bare cm/cu/ct tokens). Unclassifiable names fall back to
-     * the slot label when empty, else the original name truncated to
-     * 4 chars so the ms value still fits the pill.
+     * Carrier index (0 移动, 1 联通, 2 电信) derived from a ping task
+     * name, mirroring Dart's classifyCarrier: Chinese names and
+     * abbreviations (CMCC/CUCC/CTCC, mobile/unicom/telecom, bare
+     * cm/cu/ct tokens). Unclassifiable names keep their slot's carrier
+     * color. Only used for the name color; the name itself is shown in
+     * full (ellipsized by the layout if it overflows its column).
      */
-    private fun shortCarrierName(
-        taskName: String,
-        slotLabel: String,
-        slotIndex: Int,
-    ): Pair<String, Int> {
+    private fun carrierIndex(taskName: String, slotIndex: Int): Int {
         val lower = taskName.lowercase()
         fun hasToken(token: String) =
             Regex("(^|[^a-z])$token([^a-z]|$)").containsMatchIn(lower)
         return when {
             lower.contains("移动") || lower.contains("cmcc") ||
-                lower.contains("mobile") || hasToken("cm") -> "移动" to 0
+                lower.contains("mobile") || hasToken("cm") -> 0
             lower.contains("联通") || lower.contains("cucc") ||
-                lower.contains("unicom") || hasToken("cu") -> "联通" to 1
+                lower.contains("unicom") || hasToken("cu") -> 1
             lower.contains("电信") || lower.contains("ctcc") ||
                 lower.contains("telecom") || lower.contains("chinanet") ||
-                hasToken("ct") -> "电信" to 2
-            taskName.isEmpty() || taskName == "--" -> slotLabel to slotIndex
-            else -> taskName.take(4) to slotIndex
+                hasToken("ct") -> 2
+            else -> slotIndex
         }
     }
+
+    /** Loss percent with at most one decimal: 2.0 -> "2", 0.5 -> "0.5". */
+    private fun formatLoss(loss: Double): String =
+        if (loss % 1.0 == 0.0) {
+            loss.toInt().toString()
+        } else {
+            String.format(java.util.Locale.US, "%.1f", loss)
+        }
 
     private fun bindRing(
         context: Context,
