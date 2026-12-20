@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../app/providers.dart';
 import '../core/utils/formatters.dart';
+import '../core/utils/widget_latency.dart';
 import '../data/models/app_settings.dart';
 import '../data/models/komari_models.dart';
 import '../data/models/server_profile.dart';
@@ -101,6 +103,105 @@ class KomariWidgetSync {
       ),
       HomeWidget.saveWidgetData<String>('cluster_updated', '更新 $updatedStr'),
     ]);
+
+    // 4x2 dual-node three-carrier latency keys (电信/联通/移动 per node).
+    // Data comes from the 1-hour ping summary embedded in each node's
+    // latest status; no extra request is needed.
+    final latencyPicksMatchServer = settings.latencyWidgetServerId == null ||
+        settings.latencyWidgetServerId == server.id;
+    final latencyUuids = resolveLatencyWidgetNodes(
+      allUuids: [for (final b in bundles) b.info.uuid],
+      firstPick: latencyPicksMatchServer
+          ? settings.latencyWidgetNode1Uuid
+          : null,
+      secondPick: latencyPicksMatchServer
+          ? settings.latencyWidgetNode2Uuid
+          : null,
+    );
+    final metricLabel = switch (settings.latencyWidgetMetric) {
+      LatencyWidgetMetric.latest => '最新延迟',
+      LatencyWidgetMetric.avg => '1小时平均',
+      LatencyWidgetMetric.tail => '1小时尾延迟',
+      LatencyWidgetMetric.max => '1小时最大',
+    };
+    var anyCarrierData = false;
+    final latencyWrites = <Future<void>>[
+      HomeWidget.saveWidgetData<String>(
+        'cluster_mode',
+        settings.latencyWidgetMode.name,
+      ),
+    ];
+    for (var slot = 0; slot < 2; slot++) {
+      final prefix = 'cluster_n${slot + 1}';
+      final bundle = slot < latencyUuids.length
+          ? bundles.where((b) => b.info.uuid == latencyUuids[slot]).firstOrNull
+          : null;
+      latencyWrites.addAll([
+        HomeWidget.saveWidgetData<String>(
+          '${prefix}_name',
+          bundle == null
+              ? '暂无第二节点'
+              : '${bundle.info.flagEmoji} ${bundle.info.name}',
+        ),
+        HomeWidget.saveWidgetData<bool>(
+          '${prefix}_online',
+          bundle?.isOnline ?? false,
+        ),
+      ]);
+      // iOS-shaped LatencySample JSON ([{name, ms, loss}]) so both
+      // platforms share one data structure for the latency rows.
+      final pingJson = <Map<String, Object>>[];
+      for (final carrier in WidgetCarrier.values) {
+        final stat = carrierPingStat(bundle?.status, carrier);
+        pingJson.add({
+          'name': stat?.name ?? carrier.label,
+          'ms': (bundle?.isOnline ?? false)
+              ? (latencyMetricMs(stat, settings.latencyWidgetMetric) ?? -1)
+              : -1,
+          'loss': ((stat?.loss ?? 0) * 10).round() / 10,
+        });
+        if (stat != null) anyCarrierData = true;
+        latencyWrites.addAll([
+          HomeWidget.saveWidgetData<String>(
+            '${prefix}_${carrier.key}',
+            formatCarrierLatency(
+              stat,
+              settings.latencyWidgetMetric,
+              showLoss: settings.latencyWidgetShowLoss,
+              online: bundle?.isOnline ?? false,
+            ),
+          ),
+          HomeWidget.saveWidgetData<int>(
+            '${prefix}_${carrier.key}_ms',
+            (bundle?.isOnline ?? false)
+                ? (latencyMetricMs(stat, settings.latencyWidgetMetric) ?? -1)
+                : -1,
+          ),
+          // Loss in tenths of a percent (SharedPreferences has no double).
+          HomeWidget.saveWidgetData<int>(
+            '${prefix}_${carrier.key}_loss_x10',
+            ((stat?.loss ?? 0) * 10).round(),
+          ),
+        ]);
+      }
+      latencyWrites.add(
+        HomeWidget.saveWidgetData<String>(
+          '${prefix}_ping_json',
+          jsonEncode(pingJson),
+        ),
+      );
+    }
+    latencyWrites.add(
+      HomeWidget.saveWidgetData<String>(
+        'cluster_latency_hint',
+        bundles.isEmpty
+            ? '等待同步'
+            : anyCarrierData
+                ? '三网延迟 · $metricLabel'
+                : '未配置三网 Ping 任务',
+      ),
+    );
+    await Future.wait(latencyWrites);
 
     // Single-node widget keys (use pinned node when matching active server, else first node)
     NodeBundle? target;

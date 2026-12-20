@@ -2,6 +2,33 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/sao_theme.dart';
 
+/// What the 4x2 home-screen widget shows.
+enum LatencyWidgetMode {
+  /// Two chosen nodes, one row each, with 电信/联通/移动 latency.
+  dualLatency,
+
+  /// Legacy cluster overview (online count, avg CPU, total speed).
+  overview;
+
+  static LatencyWidgetMode fromString(String? v) =>
+      v == 'overview' ? LatencyWidgetMode.overview : LatencyWidgetMode.dualLatency;
+}
+
+/// Which 1-hour ping statistic the dual-node latency widget displays.
+enum LatencyWidgetMetric {
+  latest,
+  avg,
+  tail,
+  max;
+
+  static LatencyWidgetMetric fromString(String? v) => switch (v) {
+    'avg' => LatencyWidgetMetric.avg,
+    'tail' => LatencyWidgetMetric.tail,
+    'max' => LatencyWidgetMetric.max,
+    _ => LatencyWidgetMetric.latest,
+  };
+}
+
 /// User preferences persisted in `SharedPreferences`.
 class AppSettings {
   const AppSettings({
@@ -23,6 +50,14 @@ class AppSettings {
     this.pinnedWidgetServerId,
     this.pinnedWidgetNodeUuid,
     this.pinnedWidgetNodeName,
+    this.latencyWidgetMode = LatencyWidgetMode.dualLatency,
+    this.latencyWidgetMetric = LatencyWidgetMetric.latest,
+    this.latencyWidgetShowLoss = false,
+    this.latencyWidgetServerId,
+    this.latencyWidgetNode1Uuid,
+    this.latencyWidgetNode1Name,
+    this.latencyWidgetNode2Uuid,
+    this.latencyWidgetNode2Name,
   });
 
   /// Manually chosen built-in native skin (also used as fallback when auto-match
@@ -58,6 +93,19 @@ class AppSettings {
   final String? pinnedWidgetNodeUuid;
   final String? pinnedWidgetNodeName;
 
+  // 4x2 dual-node three-carrier latency widget. A null node uuid means
+  // "auto": fill the slot with the first nodes of the active site.
+  final LatencyWidgetMode latencyWidgetMode;
+  final LatencyWidgetMetric latencyWidgetMetric;
+  final bool latencyWidgetShowLoss;
+  final String? latencyWidgetServerId;
+  final String? latencyWidgetNode1Uuid;
+  final String? latencyWidgetNode1Name;
+  final String? latencyWidgetNode2Uuid;
+  final String? latencyWidgetNode2Name;
+
+  static const Object _unset = Object();
+
   AppSettings copyWith({
     AppSkin? skin,
     bool? autoMatchServerTheme,
@@ -77,6 +125,14 @@ class AppSettings {
     String? pinnedWidgetServerId,
     String? pinnedWidgetNodeUuid,
     String? pinnedWidgetNodeName,
+    LatencyWidgetMode? latencyWidgetMode,
+    LatencyWidgetMetric? latencyWidgetMetric,
+    bool? latencyWidgetShowLoss,
+    Object? latencyWidgetServerId = _unset,
+    Object? latencyWidgetNode1Uuid = _unset,
+    Object? latencyWidgetNode1Name = _unset,
+    Object? latencyWidgetNode2Uuid = _unset,
+    Object? latencyWidgetNode2Name = _unset,
   }) {
     return AppSettings(
       skin: skin ?? this.skin,
@@ -99,6 +155,25 @@ class AppSettings {
       pinnedWidgetServerId: pinnedWidgetServerId ?? this.pinnedWidgetServerId,
       pinnedWidgetNodeUuid: pinnedWidgetNodeUuid ?? this.pinnedWidgetNodeUuid,
       pinnedWidgetNodeName: pinnedWidgetNodeName ?? this.pinnedWidgetNodeName,
+      latencyWidgetMode: latencyWidgetMode ?? this.latencyWidgetMode,
+      latencyWidgetMetric: latencyWidgetMetric ?? this.latencyWidgetMetric,
+      latencyWidgetShowLoss:
+          latencyWidgetShowLoss ?? this.latencyWidgetShowLoss,
+      latencyWidgetServerId: identical(latencyWidgetServerId, _unset)
+          ? this.latencyWidgetServerId
+          : latencyWidgetServerId as String?,
+      latencyWidgetNode1Uuid: identical(latencyWidgetNode1Uuid, _unset)
+          ? this.latencyWidgetNode1Uuid
+          : latencyWidgetNode1Uuid as String?,
+      latencyWidgetNode1Name: identical(latencyWidgetNode1Name, _unset)
+          ? this.latencyWidgetNode1Name
+          : latencyWidgetNode1Name as String?,
+      latencyWidgetNode2Uuid: identical(latencyWidgetNode2Uuid, _unset)
+          ? this.latencyWidgetNode2Uuid
+          : latencyWidgetNode2Uuid as String?,
+      latencyWidgetNode2Name: identical(latencyWidgetNode2Name, _unset)
+          ? this.latencyWidgetNode2Name
+          : latencyWidgetNode2Name as String?,
     );
   }
 
@@ -121,6 +196,14 @@ class AppSettings {
     'pinnedWidgetServerId': ?pinnedWidgetServerId,
     'pinnedWidgetNodeUuid': ?pinnedWidgetNodeUuid,
     'pinnedWidgetNodeName': ?pinnedWidgetNodeName,
+    'latencyWidgetMode': latencyWidgetMode.name,
+    'latencyWidgetMetric': latencyWidgetMetric.name,
+    'latencyWidgetShowLoss': latencyWidgetShowLoss,
+    'latencyWidgetServerId': ?latencyWidgetServerId,
+    'latencyWidgetNode1Uuid': ?latencyWidgetNode1Uuid,
+    'latencyWidgetNode1Name': ?latencyWidgetNode1Name,
+    'latencyWidgetNode2Uuid': ?latencyWidgetNode2Uuid,
+    'latencyWidgetNode2Name': ?latencyWidgetNode2Name,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -153,6 +236,17 @@ class AppSettings {
       pinnedWidgetServerId: json['pinnedWidgetServerId']?.toString(),
       pinnedWidgetNodeUuid: json['pinnedWidgetNodeUuid']?.toString(),
       pinnedWidgetNodeName: json['pinnedWidgetNodeName']?.toString(),
+      latencyWidgetMode:
+          LatencyWidgetMode.fromString(json['latencyWidgetMode']?.toString()),
+      latencyWidgetMetric: LatencyWidgetMetric.fromString(
+        json['latencyWidgetMetric']?.toString(),
+      ),
+      latencyWidgetShowLoss: json['latencyWidgetShowLoss'] == true,
+      latencyWidgetServerId: json['latencyWidgetServerId']?.toString(),
+      latencyWidgetNode1Uuid: json['latencyWidgetNode1Uuid']?.toString(),
+      latencyWidgetNode1Name: json['latencyWidgetNode1Name']?.toString(),
+      latencyWidgetNode2Uuid: json['latencyWidgetNode2Uuid']?.toString(),
+      latencyWidgetNode2Name: json['latencyWidgetNode2Name']?.toString(),
     );
   }
 }

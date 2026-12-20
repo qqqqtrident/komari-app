@@ -10,6 +10,7 @@ import '../../app/providers.dart';
 import '../../app/theme/sao_theme.dart';
 import '../../background/alert_worker.dart';
 import '../../background/widget_sync.dart';
+import '../../data/models/app_settings.dart';
 import '../../data/models/komari_models.dart';
 import '../../shared/widgets/sao_widgets.dart';
 import '../../shared/widgets/skin_picker_sheet.dart';
@@ -297,13 +298,146 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     : () => _pickWidgetNode(context, cluster.nodes),
               ),
               const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.network_ping_rounded, size: 19, color: p.brand),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Text(
+                            '4×2 小组件显示内容',
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SaoSegmentedPill<LatencyWidgetMode>(
+                      selected: settings.latencyWidgetMode,
+                      items: const [
+                        (value: LatencyWidgetMode.dualLatency, label: '双节点三网延迟'),
+                        (value: LatencyWidgetMode.overview, label: '集群总览'),
+                      ],
+                      onChanged: (mode) async {
+                        await ref
+                            .read(settingsProvider.notifier)
+                            .update((s) => s.copyWith(latencyWidgetMode: mode));
+                        await _syncWidgetsNow();
+                      },
+                    ),
+                    if (settings.latencyWidgetMode ==
+                        LatencyWidgetMode.dualLatency) ...[
+                      const SizedBox(height: 6),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: const Text('第一行节点', style: TextStyle(fontSize: 13.5)),
+                        subtitle: Text(
+                          _latencyNodeLabel(1, settings, cluster.nodes),
+                          style: TextStyle(fontSize: 12, color: p.textMuted),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: cluster.nodes.isEmpty
+                            ? null
+                            : () => _pickLatencyNode(context, 1, cluster.nodes),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: const Text('第二行节点', style: TextStyle(fontSize: 13.5)),
+                        subtitle: Text(
+                          _latencyNodeLabel(2, settings, cluster.nodes),
+                          style: TextStyle(fontSize: 12, color: p.textMuted),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: cluster.nodes.isEmpty
+                            ? null
+                            : () => _pickLatencyNode(context, 2, cluster.nodes),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: const Text('延迟口径', style: TextStyle(fontSize: 13.5)),
+                        subtitle: Text(
+                          '基于近 1 小时 Ping 汇总；尾延迟最能暴露偶发尖峰',
+                          style: TextStyle(fontSize: 11.5, color: p.textMuted),
+                        ),
+                        trailing: DropdownButton<LatencyWidgetMetric>(
+                          value: settings.latencyWidgetMetric,
+                          underline: const SizedBox.shrink(),
+                          items: const [
+                            DropdownMenuItem(
+                              value: LatencyWidgetMetric.latest,
+                              child: Text('最新'),
+                            ),
+                            DropdownMenuItem(
+                              value: LatencyWidgetMetric.avg,
+                              child: Text('1小时平均'),
+                            ),
+                            DropdownMenuItem(
+                              value: LatencyWidgetMetric.tail,
+                              child: Text('尾延迟'),
+                            ),
+                            DropdownMenuItem(
+                              value: LatencyWidgetMetric.max,
+                              child: Text('1小时最大'),
+                            ),
+                          ],
+                          onChanged: (v) async {
+                            if (v == null) return;
+                            await ref
+                                .read(settingsProvider.notifier)
+                                .update(
+                                  (s) => s.copyWith(latencyWidgetMetric: v),
+                                );
+                            await _syncWidgetsNow();
+                          },
+                        ),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: const Text(
+                          '同时显示丢包率',
+                          style: TextStyle(fontSize: 13.5),
+                        ),
+                        subtitle: Text(
+                          '在延迟值后附带近 1 小时丢包百分比',
+                          style: TextStyle(fontSize: 11.5, color: p.textMuted),
+                        ),
+                        value: settings.latencyWidgetShowLoss,
+                        onChanged: (v) async {
+                          await ref
+                              .read(settingsProvider.notifier)
+                              .update(
+                                (s) => s.copyWith(latencyWidgetShowLoss: v),
+                              );
+                          await _syncWidgetsNow();
+                        },
+                      ),
+                    ],
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        '小组件数据在 App 前台时自动同步；开启下方后台巡检后，熄屏也会按巡检周期刷新。',
+                        style: TextStyle(fontSize: 11, color: p.textMuted, height: 1.35),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
               ListTile(
                 leading: Icon(Icons.sync_rounded, color: p.textSecondary),
                 title: const Text('立即同步小组件数据'),
                 subtitle: Text(
                   !kIsWeb && Platform.isIOS
                       ? '长按主屏幕空白处 → 点左上角「+」→ 搜索 Komari（提供集群总览与单节点两种）'
-                      : '长按手机桌面 → 添加小组件 → 搜索 Komari（提供 4×2 集群总览与 2×2 单节点两种）',
+                      : '长按手机桌面 → 添加小组件 → 搜索 Komari（4×2 双节点三网延迟与 2×2 单节点两种）',
                   style: TextStyle(fontSize: 11.5, color: p.textMuted),
                 ),
                 onTap: () async {
@@ -544,6 +678,135 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _syncWidgetsNow() async {
+    final active = ref.read(activeServerProvider);
+    if (active == null) return;
+    await KomariWidgetSync.syncClusterAndNode(
+      server: active,
+      cluster: ref.read(clusterProvider),
+      settings: ref.read(settingsProvider),
+    );
+  }
+
+  String _latencyNodeLabel(int slot, AppSettings settings, List<NodeInfo> nodes) {
+    final uuid = slot == 1
+        ? settings.latencyWidgetNode1Uuid
+        : settings.latencyWidgetNode2Uuid;
+    final name = slot == 1
+        ? settings.latencyWidgetNode1Name
+        : settings.latencyWidgetNode2Name;
+    if (uuid == null) {
+      final auto = nodes.length >= slot ? nodes[slot - 1].name : null;
+      return auto == null ? '自动（暂无节点）' : '自动：$auto';
+    }
+    final exists = nodes.any((n) => n.uuid == uuid);
+    return exists ? (name ?? uuid) : '${name ?? uuid}（当前站点不存在，自动替代）';
+  }
+
+  void _pickLatencyNode(BuildContext context, int slot, List<NodeInfo> nodes) {
+    final p = context.sao;
+    final active = ref.read(activeServerProvider);
+    final settings = ref.read(settingsProvider);
+    final currentUuid = slot == 1
+        ? settings.latencyWidgetNode1Uuid
+        : settings.latencyWidgetNode2Uuid;
+    final otherUuid = slot == 1
+        ? settings.latencyWidgetNode2Uuid
+        : settings.latencyWidgetNode1Uuid;
+    showModalBottomSheet<void>(
+      useRootNavigator: true,
+      context: context,
+      useSafeArea: true,
+      backgroundColor: p.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          24 + MediaQuery.viewPaddingOf(ctx).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              slot == 1 ? '选择 4×2 小组件第一行节点' : '选择 4×2 小组件第二行节点',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.auto_awesome_rounded, color: p.brand),
+                    title: const Text('自动（站点前两个节点）'),
+                    trailing: currentUuid == null
+                        ? Icon(Icons.check_rounded, color: p.brand)
+                        : null,
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await ref.read(settingsProvider.notifier).update(
+                            (s) => slot == 1
+                                ? s.copyWith(
+                                    latencyWidgetNode1Uuid: null,
+                                    latencyWidgetNode1Name: null,
+                                  )
+                                : s.copyWith(
+                                    latencyWidgetNode2Uuid: null,
+                                    latencyWidgetNode2Name: null,
+                                  ),
+                          );
+                      await _syncWidgetsNow();
+                    },
+                  ),
+                  const Divider(height: 1),
+                  for (final n in nodes)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Text(n.flagEmoji, style: const TextStyle(fontSize: 20)),
+                      title: Text(n.name),
+                      subtitle: n.uuid == otherUuid
+                          ? Text(
+                              '已选为${slot == 1 ? '第二' : '第一'}行',
+                              style: TextStyle(fontSize: 11.5, color: p.textMuted),
+                            )
+                          : null,
+                      enabled: n.uuid != otherUuid,
+                      trailing: n.uuid == currentUuid
+                          ? Icon(Icons.check_rounded, color: p.brand)
+                          : null,
+                      onTap: () async {
+                        Navigator.pop(ctx);
+                        await ref.read(settingsProvider.notifier).update(
+                              (s) => slot == 1
+                                  ? s.copyWith(
+                                      latencyWidgetServerId: active?.id,
+                                      latencyWidgetNode1Uuid: n.uuid,
+                                      latencyWidgetNode1Name: n.name,
+                                    )
+                                  : s.copyWith(
+                                      latencyWidgetServerId: active?.id,
+                                      latencyWidgetNode2Uuid: n.uuid,
+                                      latencyWidgetNode2Name: n.name,
+                                    ),
+                            );
+                        await _syncWidgetsNow();
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

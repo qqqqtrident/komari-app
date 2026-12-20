@@ -11,4 +11,8 @@
     <color name="sao_info">#0EA5E9</color>
     <color name="sao_danger">#EF4444</color>
     <color name="sao_track">#E5EBDF</color>
+    <color name="sao_warning">#D97706</color>
+    <color name="sao_carrier_ct">#0284C7</color>
+    <color name="sao_carrier_cu">#65A30D</color>
+    <color name="sao_carrier_cm">#DB2777</color>
 </resources>

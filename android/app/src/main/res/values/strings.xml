@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_cluster_label">Komari 集群总览</string>
-    <string name="widget_cluster_desc">展示当前站点在线数、平均 CPU、总实时网速与临期提醒</string>
+    <string name="widget_cluster_label">Komari 双节点三网延迟</string>
+    <string name="widget_cluster_desc">同时展示两个节点的电信/联通/移动延迟，可在 App 设置中切换节点与口径（也可切回集群总览）</string>
     <string name="widget_node_label">Komari 单节点状态</string>
     <string name="widget_node_desc">展示已绑定节点的在线状态、CPU/内存占用与实时网速</string>
 </resources>
